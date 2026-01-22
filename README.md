@@ -1,3 +1,7 @@
+# Hiberus Banking API
+
+A RESTful banking API for payment initiation, following BIAN (Banking Industry Architecture Network) terminology and structure.
+
 ### Design Expectations
 
 The API design follows BIAN terminology and structure, using the Payment Initiation
@@ -29,6 +33,16 @@ To run the application and the PostgreSQL database together:
 3.  The application will be available at [http://localhost:8080](http://localhost:8080).
 4.  The PostgreSQL database will be running on port `5432`.
 
+To stop the services:
+```bash
+docker-compose down
+```
+
+To stop and remove volumes (clean database):
+```bash
+docker-compose down -v
+```
+
 ### Local Development
 
 If you want to run the application locally without Docker containers for the app itself:
@@ -46,6 +60,30 @@ If you want to run the application locally without Docker containers for the app
     ```bash
     mvn spring-boot:run
     ```
+
+## Building the Project
+
+### Compile and Package
+```bash
+mvn clean package
+```
+
+### Skip Tests During Build
+```bash
+mvn clean package -DskipTests
+```
+
+### Run Tests Only
+```bash
+mvn test
+```
+
+## API Documentation
+
+Once the application is running, the OpenAPI documentation is available at:
+
+- **Swagger UI:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+- **OpenAPI Spec (JSON):** [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
 
 ## Actuator & Operational Endpoints
 
@@ -71,3 +109,47 @@ Example response:
     }
   }
 }
+```
+
+### Health Check
+- **URL:** `GET /actuator/health`
+- **Purpose:** Returns the health status of the application and its dependencies.
+
+## Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SPRING_DATASOURCE_URL` | JDBC URL for PostgreSQL | `jdbc:postgresql://localhost:5432/hiberus_banking_db` |
+| `SPRING_DATASOURCE_USERNAME` | Database username | `postgres` |
+| `SPRING_DATASOURCE_PASSWORD` | Database password | `postgres` |
+
+## Project Structure
+
+```
+hiberus-banking/
+├── src/
+│   ├── main/
+│   │   ├── java/          # Application source code
+│   │   └── resources/     # Configuration files & OpenAPI specs
+│   └── test/              # Unit and integration tests
+├── docker-compose.yml     # Docker services definition
+├── Dockerfile             # Application container image
+└── pom.xml                # Maven build configuration
+```
+
+## Troubleshooting
+
+### Port Already in Use
+If port 8080 is already in use, you can change it by setting:
+```bash
+mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+```
+
+### Database Connection Issues
+Ensure PostgreSQL is running and accessible. Check connection settings in `src/main/resources/application.yaml`.
+
+### Docker Build Failures
+Clear Docker cache and rebuild:
+```bash
+docker-compose build --no-cache
+```
