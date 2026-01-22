@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: Hiberus Banking Application
+  
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/hiberus_banking_db
+    username: postgres
+    password: Password1!
+
+  flyway:
+    enabled: true
+    url: jdbc:postgresql://localhost:5432/hiberus_banking_db
+    user: postgres
+    password: Password1!
+    locations: classpath:db/migration
+
+logging:
+  level:
+    "[com.hiberus.bank.hiberus_banking]": DEBUG
+    "[org.springframework.r2dbc]": DEBUG
+    "[org.springframework.data.r2dbc]": DEBUG
+    "[io.r2dbc.postgresql]": DEBUG

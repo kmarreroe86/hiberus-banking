@@ -1,0 +1,261 @@
+openapi: 3.0.3
+info:
+  title: Payment Order API
+  version: 1.0.0
+
+tags:
+  - name: PaymentOrders
+
+paths:
+  /payment-initiation/payment-orders:
+    post:
+      tags:
+        - PaymentOrders
+      operationId: initiatePaymentOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentOrderInitiationRequest"
+      responses:
+        "201":
+          description: Payment order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrder"
+        "400":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /payment-initiation/payment-orders/{paymentOrderId}:
+    get:
+      tags:
+        - PaymentOrders
+      operationId: getPaymentOrder
+      parameters:
+        - name: paymentOrderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Payment order retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrder"
+        "404":
+          description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /payment-initiation/payment-orders/{paymentOrderId}/status:
+    get:
+      tags:
+        - PaymentOrders
+      operationId: getPaymentOrderStatus
+      parameters:
+        - name: paymentOrderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Payment order status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrderStatus"
+
+components:
+  schemas:
+
+    PaymentOrderInitiationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - externalReference
+        - debtorAccount
+        - creditorAccount
+        - instructedAmount
+        - requestedExecutionDate
+      properties:
+        externalReference:
+          type: string
+          description: Client-provided identifier for correlation (and potential idempotency).
+          minLength: 1
+          maxLength: 64
+          example: EXT-1
+
+        debtorAccount:
+          $ref: "#/components/schemas/AccountReference"
+
+        creditorAccount:
+          $ref: "#/components/schemas/AccountReference"
+
+        instructedAmount:
+          $ref: "#/components/schemas/InstructedAmount"
+
+        remittanceInformation:
+          type: string
+          description: Free-text reference/purpose.
+          maxLength: 140
+          example: "Factura 001-123"
+
+        requestedExecutionDate:
+          type: string
+          format: date
+          description: Requested execution date (may be adjusted by cutoffs/holidays).
+          example: "2025-10-31"
+
+    PaymentOrder:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - externalReference
+        - debtorAccount
+        - creditorAccount
+        - instructedAmount
+        - requestedExecutionDate
+        - status
+      properties:
+        id:
+          type: string
+          description: Bank-generated payment order identifier.
+          example: PO-0001
+
+        externalReference:
+          type: string
+          example: EXT-1
+
+        debtorAccount:
+          $ref: "#/components/schemas/AccountReference"
+
+        creditorAccount:
+          $ref: "#/components/schemas/AccountReference"
+
+        instructedAmount:
+          $ref: "#/components/schemas/InstructedAmount"
+
+        remittanceInformation:
+          type: string
+          nullable: true
+          maxLength: 140
+          example: "Factura 001-123"
+
+        requestedExecutionDate:
+          type: string
+          format: date
+          example: "2025-10-31"
+
+        status:
+          $ref: "#/components/schemas/PaymentOrderStatusEnum"
+
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp when the order was created.
+          nullable: true
+
+        lastUpdatedAt:
+          type: string
+          format: date-time
+          description: Timestamp of the last status update.
+          nullable: true
+
+    PaymentOrderStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - status
+      properties:
+        id:
+          type: string
+          description: Payment order identifier.
+          example: PO-0001
+        status:
+          $ref: "#/components/schemas/PaymentOrderStatusEnum"
+        lastUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    PaymentOrderStatusEnum:
+      type: string
+      description: Payment order lifecycle status.
+      enum:
+        - ACCEPTED
+        - SETTLED
+
+    AccountReference:
+      type: object
+      additionalProperties: false
+      required: [iban]
+      properties:
+        iban:
+          type: string
+          description: Account IBAN.
+          minLength: 5
+          maxLength: 34
+          example: EC12DEBTOR
+
+    InstructedAmount:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          description: Instructed payment amount.
+          minimum: 0
+          exclusiveMinimum: true
+          example: 150.75
+        currency:
+          type: string
+          description: ISO 4217 currency code.
+          minLength: 3
+          maxLength: 3
+          pattern: "^[A-Z]{3}$"
+          example: USD
+
+    ProblemDetails:
+      type: object
+      additionalProperties: true
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          example: "https://example.com/problems/validation-error"
+        title:
+          type: string
+          example: "Validation error"
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: "One or more fields are invalid."
+        instance:
+          type: string
+          example: "/payment-initiation/payment-orders"
+        errors:
+          type: array
+          description: Optional list of field-level validation issues.
+          items:
+            type: object
+            additionalProperties:
+              type: string
+
